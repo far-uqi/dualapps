@@ -248,4 +248,128 @@ class CloneDeleteFlowTest {
         assertTrue(stringsXml.contains("<string name=\"delete_option_file_only_title\">Delete file only</string>"))
         assertTrue(stringsXml.contains("<string name=\"delete_option_file_and_uninstall_title\">Delete file &amp; uninstall app</string>"))
     }
+
+    @Test
+    fun manifestDeclaresRequestDeletePackagesPermission() {
+        val appDir = resolveAppDir()
+        val manifestXml = File(appDir, "src/main/AndroidManifest.xml").readText(Charsets.UTF_8)
+
+        assertTrue(
+            "AndroidManifest.xml must declare REQUEST_DELETE_PACKAGES so system uninstall dialog appears on Android 9+ (targetSdk >= 28)",
+            manifestXml.contains("android.permission.REQUEST_DELETE_PACKAGES")
+        )
+        val permissionMatches = Regex("<uses-permission\\b[^>]*android:name=\"([^\"]+)\"")
+            .findAll(manifestXml)
+            .map { it.groupValues[1] }
+            .toList()
+        assertEquals(
+            listOf(
+                "android.permission.QUERY_ALL_PACKAGES",
+                "android.permission.REQUEST_INSTALL_PACKAGES",
+                "android.permission.REQUEST_DELETE_PACKAGES"
+            ),
+            permissionMatches
+        )
+    }
+
+    @Test
+    fun instantSystemRejectionMapsToSystemUninstallRejectedAndKeepsFilesIntact() {
+        val (repo, record) = createStoredRecord()
+        var deleteInvoked = false
+
+        // Simulate UninstallerActivity immediately finishing (< 1s) without showing dialog
+        val instantOutcome = CloneDeleteCoordinator.completeAfterSystemUninstall(
+            record = record,
+            isStillInstalledLive = true,
+            resultCode = CloneDeleteCoordinator.RESULT_CANCELED,
+            elapsedSinceLaunchMs = 150L,
+            deleteFiles = {
+                deleteInvoked = true
+                repo.delete(it)
+            }
+        )
+
+        assertEquals(DeleteExecutionOutcome.SystemUninstallRejected, instantOutcome)
+        assertFalse("deleteFiles must NOT be called when system rejects uninstall", deleteInvoked)
+        assertTrue("APK file must remain intact", record.apkFile.exists())
+        assertEquals("Metadata must remain intact", 1, repo.loadAll().size)
+
+        // Simulate non-cancel failure resultCode while package is still installed
+        val failureCodeOutcome = CloneDeleteCoordinator.completeAfterSystemUninstall(
+            record = record,
+            isStillInstalledLive = true,
+            resultCode = 1,
+            elapsedSinceLaunchMs = 2_500L,
+            deleteFiles = {
+                deleteInvoked = true
+                repo.delete(it)
+            }
+        )
+
+        assertEquals(DeleteExecutionOutcome.SystemUninstallRejected, failureCodeOutcome)
+        assertFalse("deleteFiles must NOT be called on non-cancel failure", deleteInvoked)
+        assertTrue("APK file must remain intact", record.apkFile.exists())
+        assertEquals("Metadata must remain intact", 1, repo.loadAll().size)
+
+        val appDir = resolveAppDir()
+        val stringsXml = File(appDir, "src/main/res/values/strings.xml").readText(Charsets.UTF_8)
+        assertTrue(
+            "strings.xml must define distinct English error string err_uninstall_system_rejected",
+            stringsXml.contains("<string name=\"err_uninstall_system_rejected\">Could not start the system uninstall. Please try again.</string>")
+        )
+    }
+
+    @Test
+    fun userCancellingAfterDialogShownMapsToCancelledAtSystemDialogAndKeepsFilesIntact() {
+        val (repo, record) = createStoredRecord()
+        var deleteInvoked = false
+
+        val outcome = CloneDeleteCoordinator.completeAfterSystemUninstall(
+            record = record,
+            isStillInstalledLive = true,
+            resultCode = CloneDeleteCoordinator.RESULT_CANCELED,
+            elapsedSinceLaunchMs = 2_500L,
+            deleteFiles = {
+                deleteInvoked = true
+                repo.delete(it)
+            }
+        )
+
+        assertEquals(DeleteExecutionOutcome.CancelledAtSystemDialog, outcome)
+        assertFalse("deleteFiles must NOT be called when user cancels", deleteInvoked)
+        assertTrue("APK file must remain intact", record.apkFile.exists())
+        assertEquals("Metadata must remain intact", 1, repo.loadAll().size)
+
+        val appDir = resolveAppDir()
+        val stringsXml = File(appDir, "src/main/res/values/strings.xml").readText(Charsets.UTF_8)
+        assertTrue(stringsXml.contains("<string name=\"msg_delete_cancelled\">Deletion cancelled.</string>"))
+    }
+
+    @Test
+    fun popup1OptionsAreBothNeutralWhiteWithMutedSubtitlesAndConfirmButtonRemainsYellow() {
+        val appDir = resolveAppDir()
+        val optionsXml = File(appDir, "src/main/res/layout/dialog_delete_options.xml").readText(Charsets.UTF_8)
+        val confirmXml = File(appDir, "src/main/res/layout/dialog_confirm_delete.xml").readText(Charsets.UTF_8)
+
+        assertFalse(
+            "Popup 1 must not highlight any option in yellow as a default selection",
+            optionsXml.contains("@drawable/bg_neo_button_yellow")
+        )
+
+        val fileOnlyBlock = optionsXml.substringAfter("android:id=\"@+id/optionDeleteFileOnly\"")
+            .substringBefore("android:id=\"@+id/optionDeleteFileAndUninstall\"")
+        val fileAndUninstallBlock = optionsXml.substringAfter("android:id=\"@+id/optionDeleteFileAndUninstall\"")
+            .substringBefore("android:id=\"@+id/btnCancelDeleteOptions\"")
+
+        assertTrue(fileOnlyBlock.contains("android:background=\"@drawable/bg_neo_button_white\""))
+        assertTrue(fileOnlyBlock.contains("android:textColor=\"@color/ink_muted\""))
+        assertTrue(fileAndUninstallBlock.contains("android:background=\"@drawable/bg_neo_button_white\""))
+        assertTrue(fileAndUninstallBlock.contains("android:textColor=\"@color/ink_muted\""))
+
+        val confirmBtnBlock = confirmXml.substringAfter("android:id=\"@+id/btnConfirmDelete\"")
+        assertTrue(
+            "Popup 2 primary confirm button must remain yellow",
+            confirmBtnBlock.contains("android:background=\"@drawable/bg_neo_button_yellow\"")
+        )
+    }
 }

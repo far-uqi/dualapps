@@ -121,6 +121,7 @@
     <string name="err_result_delete_failed">Failed to delete cloned app files.</string>
     <string name="err_uninstall_app_missing">This cloned app is no longer installed on your device. Please choose again.</string>
     <string name="err_uninstall_launch_failed">Unable to open the system uninstall dialog.</string>
+    <string name="err_uninstall_system_rejected">Could not start the system uninstall. Please try again.</string>
     <string name="badge_update_available">Update available</string>
     <string name="action_update">UPDATE</string>
     <string name="update_version_compare_format">Source v%1$s • cloned from v%2$s</string>

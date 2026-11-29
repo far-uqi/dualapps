@@ -2,11 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Hanya dua izin yang diizinkan (Bagian 2): QUERY_ALL_PACKAGES dan REQUEST_INSTALL_PACKAGES -->
+    <!-- Tiga izin yang diizinkan: QUERY_ALL_PACKAGES, REQUEST_INSTALL_PACKAGES, dan REQUEST_DELETE_PACKAGES (diperlukan sejak Android 9 agar dialog uninstall sistem tampil untuk targetSdk >= 28; izin normal/install-time tanpa dialog izin runtime) -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <application
         android:allowBackup="false"

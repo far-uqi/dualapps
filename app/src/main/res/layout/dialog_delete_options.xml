@@ -69,7 +69,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_neo_button_yellow"
+        android:background="@drawable/bg_neo_button_white"
         android:clickable="true"
         android:focusable="true"
         android:orientation="vertical"
@@ -94,7 +94,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:lineSpacingMultiplier="1.2"
-            android:textColor="@color/ink_primary"
+            android:textColor="@color/ink_muted"
             android:textSize="12.5sp"
             tools:text="Frees 24.5 MB + app storage. The app will be removed from your device." />
     </LinearLayout>

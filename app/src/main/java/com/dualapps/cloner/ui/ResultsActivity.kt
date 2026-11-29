@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
@@ -54,17 +55,27 @@ class ResultsActivity : AppCompatActivity() {
     private var statusAutoHideJob: Job? = null
     private var hasLoadedOnce: Boolean = false
     private var pendingUninstallRecord: ClonedApkRecord? = null
+    private var pendingUninstallLaunchedAtMs: Long = 0L
 
     private val uninstallLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) {
+    ) { result ->
         val record = pendingUninstallRecord ?: return@registerForActivityResult
+        val launchedAtMs = pendingUninstallLaunchedAtMs
         pendingUninstallRecord = null
+        pendingUninstallLaunchedAtMs = 0L
+        val elapsedMs = if (launchedAtMs > 0L) {
+            (SystemClock.elapsedRealtime() - launchedAtMs).coerceAtLeast(0L)
+        } else {
+            CloneDeleteCoordinator.INSTANT_RETURN_THRESHOLD_MS
+        }
         val isStillInstalled = isPackageInstalledOnDevice(record.clonePackageName)
         when (
             CloneDeleteCoordinator.completeAfterSystemUninstall(
                 record = record,
                 isStillInstalledLive = isStillInstalled,
+                resultCode = result.resultCode,
+                elapsedSinceLaunchMs = elapsedMs,
                 deleteFiles = { repository.delete(it) }
             )
         ) {
@@ -80,6 +91,13 @@ class ResultsActivity : AppCompatActivity() {
                     this,
                     R.string.msg_delete_cancelled,
                     Toast.LENGTH_SHORT
+                ).show()
+            }
+            DeleteExecutionOutcome.SystemUninstallRejected -> {
+                Toast.makeText(
+                    this,
+                    R.string.err_uninstall_system_rejected,
+                    Toast.LENGTH_LONG
                 ).show()
             }
             DeleteExecutionOutcome.FileDeleteFailed -> {
@@ -102,6 +120,10 @@ class ResultsActivity : AppCompatActivity() {
         savedInstanceState?.getString(STATE_PENDING_UNINSTALL_JSON)?.let { raw ->
             pendingUninstallRecord = ClonedApkRecord.fromJsonString(raw)
         }
+        pendingUninstallLaunchedAtMs = savedInstanceState?.getLong(
+            STATE_PENDING_UNINSTALL_LAUNCHED_AT_MS,
+            0L
+        ) ?: 0L
 
         repository = ClonedApksRepository(filesDir)
         installedAppsRepository = InstalledAppsRepository(packageManager)
@@ -120,6 +142,9 @@ class ResultsActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         pendingUninstallRecord?.let { record ->
             outState.putString(STATE_PENDING_UNINSTALL_JSON, record.toJsonString())
+        }
+        if (pendingUninstallLaunchedAtMs > 0L) {
+            outState.putLong(STATE_PENDING_UNINSTALL_LAUNCHED_AT_MS, pendingUninstallLaunchedAtMs)
         }
     }
 
@@ -435,6 +460,7 @@ class ResultsActivity : AppCompatActivity() {
             }
             is DeleteExecutionOutcome.NeedsSystemUninstall -> {
                 pendingUninstallRecord = record
+                pendingUninstallLaunchedAtMs = SystemClock.elapsedRealtime()
                 val uninstallIntent = Intent(
                     Intent.ACTION_DELETE,
                     Uri.parse("package:${outcome.packageName}")
@@ -445,6 +471,7 @@ class ResultsActivity : AppCompatActivity() {
                     uninstallLauncher.launch(uninstallIntent)
                 } catch (_: Exception) {
                     pendingUninstallRecord = null
+                    pendingUninstallLaunchedAtMs = 0L
                     Toast.makeText(
                         this,
                         R.string.err_uninstall_launch_failed,
@@ -458,6 +485,7 @@ class ResultsActivity : AppCompatActivity() {
 
     companion object {
         private const val STATE_PENDING_UNINSTALL_JSON = "state_pending_uninstall_json"
+        private const val STATE_PENDING_UNINSTALL_LAUNCHED_AT_MS = "state_pending_uninstall_launched_at_ms"
 
         fun createIntent(context: Context): Intent {
             return Intent(context, ResultsActivity::class.java)

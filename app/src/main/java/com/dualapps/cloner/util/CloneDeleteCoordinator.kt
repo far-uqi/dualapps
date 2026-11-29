@@ -37,12 +37,16 @@ object CloneDeleteCoordinator {
         data object DeletedFileAndUninstalled : DeleteExecutionOutcome()
         data class NeedsSystemUninstall(val packageName: String) : DeleteExecutionOutcome()
         data object CancelledAtSystemDialog : DeleteExecutionOutcome()
+        data object SystemUninstallRejected : DeleteExecutionOutcome()
         data class AppAlreadyUninstalled(val packageName: String) : DeleteExecutionOutcome()
         data object FileDeleteFailed : DeleteExecutionOutcome()
     }
 
     const val LABEL_CANCEL = "Cancel"
     const val LABEL_YES_DELETE = "Yes, delete"
+    const val RESULT_OK = -1
+    const val RESULT_CANCELED = 0
+    const val INSTANT_RETURN_THRESHOLD_MS = 1_000L
 
     fun buildChoiceModel(
         record: ClonedApkRecord,
@@ -125,11 +129,20 @@ object CloneDeleteCoordinator {
     fun completeAfterSystemUninstall(
         record: ClonedApkRecord,
         isStillInstalledLive: Boolean,
+        resultCode: Int = RESULT_CANCELED,
+        elapsedSinceLaunchMs: Long = INSTANT_RETURN_THRESHOLD_MS,
         deleteFiles: (ClonedApkRecord) -> Boolean
     ): DeleteExecutionOutcome {
         if (isStillInstalledLive) {
-            // System uninstall was cancelled or failed -> keep files & metadata untouched.
-            return DeleteExecutionOutcome.CancelledAtSystemDialog
+            // Keep files & metadata untouched. Distinguish instant system rejection / failure
+            // from user cancelling after the uninstall dialog was actually shown.
+            val returnedInstantly = elapsedSinceLaunchMs in 0L until INSTANT_RETURN_THRESHOLD_MS
+            val nonCancelFailure = resultCode != RESULT_CANCELED
+            return if (returnedInstantly || nonCancelFailure) {
+                DeleteExecutionOutcome.SystemUninstallRejected
+            } else {
+                DeleteExecutionOutcome.CancelledAtSystemDialog
+            }
         }
         return if (deleteFiles(record)) {
             DeleteExecutionOutcome.DeletedFileAndUninstalled
