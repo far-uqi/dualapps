@@ -11,11 +11,13 @@ Dualapps adalah aplikasi Android untuk meng-clone aplikasi yang sudah terpasang 
 - **Tanpa iklan** — tidak ada iklan, tidak ada akun, tidak ada pelacakan. Semua proses berjalan di perangkatmu.
 - **Clone aplikasi terpasang** — pilih aplikasi dari daftar, atur nama clone dan nama paket otomatis (`.clone`, `.clone2`, ...), lalu clone dengan progress 7 langkah yang bisa dibatalkan.
 - **Clone Split APK** — aplikasi yang terpasang sebagai beberapa berkas APK kini bisa di-clone (base + split dipasang dalam satu sesi).
-- **Perbarui clone** — bila aplikasi sumber diperbarui, clone bisa diperbarui ke versi yang sama tanpa hapus data (badge "Pembaruan tersedia" + tombol PERBARUI di layar Hasil).
+- **Perbarui clone** — bila aplikasi sumber diperbarui, clone bisa diperbarui ke versi yang sama tanpa hapus data (badge "Update available" + tombol UPDATE di layar Hasil).
 - **Nama & ikon custom** — ganti nama launcher dan pilih gambar dari galeri sebagai ikon clone.
 - **Clone dari berkas APK / APKS / XAPK** — tombol `+` untuk memilih berkas `.apk`, `.apks`, atau `.xapk` dari penyimpanan dan meng-clone-nya.
-- **Indikator progres pemasangan** — status "Memasang…" tampil selama instalasi berjalan, sampai selesai atau gagal.
-- **Daftar hasil** — semua hasil clone tercatat dengan tombol Pasang, Bagikan, dan Hapus.
+- **Indikator progres pemasangan** — status "Installing…" tampil selama instalasi berjalan, sampai selesai atau gagal.
+- **Pemeriksaan kompatibilitas** — sebelum clone dibuat, aplikasi diperiksa: yang tidak kompatibel diblokir dengan alasan yang jelas; yang berisiko hanya diberi peringatan (dengan tombol override "Tetap clone (risiko crash)").
+- **Alur hapus + uninstall** — menghapus hasil clone menawarkan dua pilihan: "Delete file only" atau "Delete file & uninstall app" (lewat dialog uninstall sistem Android; batal di dialog = batal semua).
+- **Daftar hasil** — semua hasil clone tercatat dengan tombol Install, Share, dan Delete.
 - **Panduan Play Protect** — petunjuk di layar Hasil untuk memasang clone yang ditandai Play Protect.
 - **Pencarian & filter** — cari aplikasi berdasarkan nama/paket, tampilkan/sembunyikan aplikasi sistem.
 
@@ -33,7 +35,7 @@ Persyaratan: Android 8.0 (API 26) atau lebih baru.
 1. Di layar **Pilih Aplikasi**, cari dan pilih aplikasi yang mau di-clone.
 2. Di layar **Atur Clone**, atur nama clone (contoh: "Muse 2") dan nama paket (otomatis `.clone`, `.clone2`, ...). Bila mau, pilih gambar dari galeri sebagai ikon custom.
 3. Ketuk **CLONE** dan tunggu sampai 7 langkah selesai.
-4. Di layar Hasil, ketuk **PASANG** untuk memasang clone. Jika Play Protect bertanya, pilih **"Tetap pasang"** (lihat panduan di layar Hasil).
+4. Di layar Hasil, ketuk **INSTALL** untuk memasang clone. Jika Play Protect bertanya, pilih **"Tetap pasang"** (lihat panduan di layar Hasil).
 
 Catatan: clone ditandatangani ulang dengan keystore unik yang dibuat di perangkatmu sendiri saat pertama dipakai. Karena tanda tangannya berubah, sebagian aplikasi mungkin menampilkan peringatan Play Protect — itu normal.
 
@@ -42,6 +44,7 @@ Catatan: clone ditandatangani ulang dengan keystore unik yang dibuat di perangka
 - **Split APK didukung** — aplikasi yang terpasang sebagai beberapa berkas APK kini bisa di-clone. Berkas bundle yang berisi file OBB belum didukung.
 - **Kode DEX tidak disentuh** — hanya manifest, resources, dan tanda tangan yang diubah.
 - Aplikasi yang memeriksa tanda tangan, Play Integrity, lisensi, atau DRM **dapat menolak hasil clone**. Itu hasil akhir yang sah, bukan bug.
+- **Clone Facebook** — dapat dipasang dan dibuka, tetapi crash saat login karena job latarnya memanggil provider asli yang dilindungi izin signature Meta. Itu batas yang sah, bukan bug.
 - Tidak ada dukungan khusus untuk aplikasi bank/pembayaran.
 
 ## 📜 Aturan Pakai & Kebijakan
@@ -83,4 +86,4 @@ Dualapps adalah proyek pribadi dan tidak berafiliasi dengan Google atau develope
 ## 🗺️ Rencana
 
 - **v1.0**: clone APK tunggal + nama & ikon custom + clone dari berkas APK.
-- **v2.0** (saat ini): dukungan split APK + perbarui clone + clone dari berkas APKS/XAPK + indikator progres pemasangan.
+- **v2.0** (saat ini): dukungan split APK + perbarui clone + clone dari berkas APKS/XAPK + indikator progres pemasangan + pemeriksaan kompatibilitas + alur hapus & uninstall.
